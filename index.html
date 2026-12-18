@@ -33,22 +33,31 @@
                  background: rgba(255,255,255,.8); border-radius: 50%; }
   #dot { position: fixed; left: 0; top: 0; width: 14px; height: 14px; margin: -7px 0 0 -7px; border-radius: 50%;
          background: rgba(255,80,60,.9); border: 2px solid #fff; pointer-events: none; }
-  #start { position: fixed; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center;
-           background: rgba(10,30,50,.55); color: #fff; text-align: center; cursor: pointer; }
-  #start h1 { font-size: 44px; margin: 0 0 12px; text-shadow: 0 2px 8px #000; }
-  #start p { font-size: 18px; margin: 4px 0; }
-  #decorSel { margin: 6px 0 10px; font-size: 16px; }
-  #decorSel button { margin: 0 4px; padding: 6px 14px; border-radius: 16px; border: 1px solid rgba(255,255,255,.6); background: rgba(0,0,0,.35); color: #fff; font-size: 15px; cursor: pointer; }
-  #decorSel button.sel { background: #e8a33a; border-color: #ffd28a; color: #1b1206; font-weight: 700; }
+  body.preflight > :not(#scene,#start,#err,script) {visibility:hidden}
+  #start {position:fixed;inset:0;z-index:12;display:grid;overflow:auto;background:rgba(3,14,28,.58);color:#f3f8ff;touch-action:pan-y;font:16px/1.45 system-ui,sans-serif}
+  .brief {margin:auto;width:min(570px,94vw);padding:clamp(14px,3vw,28px);box-sizing:border-box;background:#0b1c2ef5;border:1px solid #456076;border-radius:20px;box-shadow:0 16px 70px #00112466}
+  #start h1 {margin:0 0 16px;font-size:clamp(24px,4vw,32px);letter-spacing:-.03em}
+  .fields,.hands {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+  .fields label,#vrStatus,.tip {font-size:14px;color:#c1d2e3}
+  .brief select,.brief button,#enterVR {font:600 16px system-ui;color:#fff;border:1px solid #4d6982;background:#18344c;border-radius:10px;padding:10px;cursor:pointer;min-height:44px}
+  .brief select {display:block;width:100%;margin-top:4px}
+  .hands {margin:18px 0 10px;line-height:1.75}
+  .hands h2 {margin:0 0 4px;color:#75efdc;font-size:17px}
+  .hands b {display:inline-grid;place-items:center;width:23px;height:23px;border-radius:50%;background:#dfedf6;color:#0b1c2e;font-size:14px;margin-right:5px}
+  #startMsg {margin:16px 0 10px;color:#ffe1a0;font-size:15px}
+  .launch {display:flex;flex-wrap:wrap;gap:8px}
+  .launch button,.launch #vrBox {flex:auto}
+  #enterVR {width:100%;background:#64ebd2;border-color:#64ebd2;color:#092636}
+  #vrBox:has(button:disabled) {display:none}
+  .brief button:disabled {opacity:.55;cursor:wait}
+  .brief :is(button,select):is(:hover,:focus-visible),#enterVR:hover {outline:2px solid white;outline-offset:2px}
+  body > #vrBox {position:fixed;z-index:15;top:10px;left:12px}
+  #vrStatus:not(:empty) {display:block;margin-top:8px}
+  @media(max-width:520px){.hands,.fields{gap:9px}.hands,.brief select{font-size:13px}.hands h2{font-size:15px}.hands b{width:19px;height:19px;margin-right:1px}}
   #err { position: fixed; left: 0; top: 0; max-width: 60%; color: #ff8a80; background: rgba(0,0,0,.8);
          font: 12px monospace; white-space: pre-wrap; z-index: 9; pointer-events: none; }
 
   /* Choix de l'avion (écran de départ) */
-  #choose { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin: 16px 12px 4px; max-width: 760px; }
-  #choose .ac { background: rgba(255,255,255,.12); color: #fff; border: 2px solid rgba(255,255,255,.55); border-radius: 12px;
-                padding: 10px 16px; font: 600 16px system-ui, sans-serif; cursor: pointer; min-height: 48px; }
-  #choose .ac small { display: block; font-weight: 400; font-size: 12px; opacity: .85; }
-  #choose .ac.sel { background: #fff; color: #123; border-color: #fff; }
   .touchonly { display: none; }
 
   /* Interface tactile */
@@ -90,16 +99,9 @@
   #demoBadge small { font-weight: 400; opacity: .92; margin-left: 6px; }
   body.touch #demoBadge { top: 104px; font-size: 12px; padding: 2px 12px; }
   body.demo #ring, body.demo #dot { display: none !important; }
-  #demoBtn { margin-top: 12px; background: rgba(30,160,100,.9); color: #fff; border: 2px solid #fff; border-radius: 12px;
-             padding: 10px 22px; font: 600 16px system-ui, sans-serif; cursor: pointer; min-height: 48px; }
-  #demoBtn:hover { background: rgba(40,190,120,.95); }
-  #vrBox {position:fixed;right:14px;top:12px;z-index:15;text-align:right;color:white;font:14px system-ui;text-shadow:0 1px 3px black}
-  #enterVR {background:#075867;color:white;border:1px solid #78eee2;border-radius:22px;padding:10px 19px;font:bold 16px system-ui;cursor:pointer}
-  #enterVR:disabled {display:none}
-  #vrStatus {display:block;max-width:290px}
 </style>
 </head>
-<body>
+<body class="preflight">
 <canvas id="scene"></canvas>
 <div id="ring"></div>
 <div id="dot"></div>
@@ -152,17 +154,40 @@
 <div id="rotate">📱 Tournez l'appareil en mode paysage pour mieux piloter</div>
 
 <div id="start">
-  <h1>✈ Simulateur de vol <small style="font-size:55%">v3</small></h1>
-  <p id="decorName">Provence &amp; Camargue</p>
-  <div id="decorSel">Décor : <button type="button" data-decor="provence">🌻 Provence</button><button type="button" data-decor="afrique">🦓 Afrique</button></div>
-  <p id="startMsg">Génération du terrain…</p>
-  <div id="choose"></div>
-  <button id="demoBtn" type="button">🤖 Mode démo — vol autonome</button>
-  <p class="mouseonly" style="font-size:14px;opacity:.85">Pilotez à la souris : curseur à droite pour virer à droite, en haut pour monter, en bas pour descendre.</p>
-  <p class="touchonly" style="font-size:14px;opacity:.85;max-width:520px">Écran tactile : glissez le doigt à gauche pour piloter (manche virtuel),
-    boutons à droite pour les gaz, le frein et le palonnier. Touche 1 à 8 ou ✈ pour changer d'appareil, 🎥 pour la vue cockpit. 🤖 = mode démo. Biplan et triplan : 🔥 pour tirer.</p>
+  <main class="brief">
+    <h1>Simulateur de vol</h1>
+    <div class="fields">
+      <label>Appareil<select id="choose"></select></label>
+      <label>Décor<select id="decorSel"><option value="provence">Provence et Camargue</option><option value="afrique">Afrique</option></select></label>
+    </div>
+    <div class="hands">
+      <section>
+        <h2>Manette gauche</h2>
+        <div><b>X</b> Retour en piste</div>
+        <div><b>Y</b> Pause et réglages</div>
+        <div>Stick ↑↓ Gaz et frein</div>
+        <div>Stick ←→ Palonnier</div>
+        <div>Gâchette · Freiner</div>
+      </section>
+      <section>
+        <h2>Manette droite</h2>
+        <div><b>A</b> Changer de vue</div>
+        <div><b>B</b> Recentrer la vue</div>
+        <div>Stick ↑↓ Tangage</div>
+        <div>Stick ←→ Roulis</div>
+        <div>Gâchette · Tir si équipé</div>
+      </section>
+    </div>
+    <div class="tip">Maintenez la poignée et déplacez la main pour piloter au geste.</div>
+    <div id="startMsg" role="status">Génération du terrain…</div>
+    <div class="launch">
+      <span id="vrBox"><button id="enterVR" disabled>Entrer en VR</button></span>
+      <button id="playFlat" disabled>Jouer sur écran</button>
+      <button id="demoBtn" disabled>Démo</button>
+    </div>
+    <span id="vrStatus"></span>
+  </main>
 </div>
-<div id="vrBox"><button id="enterVR" disabled>Entrer en VR</button><span id="vrStatus"></span></div>
 <pre id="err"></pre>
 
 <script>
@@ -179,7 +204,7 @@
 
 <script type="module">
 import * as THREE from 'three';
-import { createVR } from './vr.js';
+import { createVR } from './vr.js?v=2';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 /* ================================================================== */
@@ -235,7 +260,7 @@ const AFR = DECOR === 'afrique';
 function switchDecor(d) {
   d = d || (AFR ? 'provence' : 'afrique');
   try { localStorage.setItem('simDecor', d); } catch (e) { /* stockage indisponible */ }
-  const p = new URLSearchParams(location.search); p.set('decor', d); p.delete('seed');
+  const p = new URLSearchParams(location.search); p.set('avion', acKey); p.set('decor', d); p.delete('seed');
   location.search = p.toString();
 }
 
@@ -2222,6 +2247,7 @@ function woodProp(R, cylR, cylZ) {
     for (let i = 0; i < p.count; i++) { const x = p.getX(i), k = 1 - 0.45 * (x / R); p.setZ(i, p.getZ(i) * k * (x < 0.15 ? 0.6 : 1)); }
     blade.geometry.computeVertexNormals();
     blade.rotation.set(s * 0.32, 0, s < 0 ? Math.PI : 0);
+    blade.userData.propBlade = true;
     prop.add(blade);
   }
   prop.add(new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.22, 12).rotateX(Math.PI / 2), dark));
@@ -5570,7 +5596,7 @@ const runwayTex = (() => {
   t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = aniso;
   return t;
 })();
-const runwayMat = new THREE.MeshLambertMaterial({ map: runwayTex, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
+const runwayMat = new THREE.MeshLambertMaterial({ map: runwayTex, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -8 });
 const asphaltMat = new THREE.MeshLambertMaterial({ color: 0x6d6d70, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
 const afObjs = new Map();
 
@@ -5815,9 +5841,15 @@ const startMsg = document.getElementById('startMsg');
 const dot = document.getElementById('dot');
 dot.style.transform = `translate(${innerWidth / 2}px, ${innerHeight / 2}px)`;
 
-startEl.addEventListener('click', () => {
+function beginFlight() {
+  started = true;
+  startEl.style.display = 'none';
+  document.body.classList.remove('preflight');
+  document.body.appendChild(document.getElementById('vrBox'));
+}
+document.getElementById('playFlat').addEventListener('click', () => {
   if (loading) return;
-  started = true; startEl.style.display = 'none';
+  beginFlight();
   if (touchMode && document.documentElement.requestFullscreen && !document.fullscreenElement)
     document.documentElement.requestFullscreen().catch(() => {});
 });
@@ -5889,7 +5921,7 @@ for (const el of touchUI.querySelectorAll('[data-act]')) {
   });
 }
 addEventListener('touchstart', () => { lastTouch = performance.now(); if (!touchMode) setTouchMode(true); }, { passive: true });
-document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', e => { if (started) e.preventDefault(); }, { passive: false });
 addEventListener('contextmenu', e => { if (touchMode) e.preventDefault(); });
 addEventListener('resize', () => { if (joy.pid === null) joyHome(); });
 
@@ -6208,8 +6240,52 @@ function drawEICAS(cv, s, nEng) {
   cv.t.needsUpdate = true;
 }
 
+// All dimensions are local to the pilot's eye. Batch the fixed trim by material.
+function addCabinShell(g, kind, cx) {
+  const light = kind === 'light', jet = kind === 'airliner';
+  const half = light ? 0.56 : jet ? 1.32 : 0.75;
+  const front = light ? -0.98 : jet ? -1.12 : -0.3;
+  const back = light ? 1.35 : jet ? 1.45 : 0.85;
+  const roof = light ? 0.36 : jet ? 0.5 : 0.6;
+  const groups = new Map();
+  function part(color, w, h, d, x, y, z, angle = 0) {
+    if (!groups.has(color)) groups.set(color, []);
+    groups.get(color).push(new THREE.BoxGeometry(w,h,d).rotateX(angle).translate(x,y,z));
+  }
+  const lining = light ? 0xbfb6a3 : 0x434a54, base = 0x242931, seat = 0x394857;
+  const width = 2 * half, depth = back - front, mid = (back + front) / 2;
+  part(base, width, 0.07, depth, cx, -1.09, mid);
+  part(lining, width, roof + 1.1, 0.07, cx, (roof - 1.1)/2, back);
+  if (light || jet) {
+    part(base, width, 0.6, 0.06, cx, -0.81, front);
+    const end = light ? 0.4 : 1.1;
+    part(lining, width, 0.04, back - end, cx, roof, (end + back)/2);
+    for (const sign of [-1,1]) {
+      const x = cx + sign * half;
+      part(base, 0.055, 0.38, depth, x, -0.9, mid);
+      const rear = light ? 0.45 : 0.6;
+      part(lining, 0.04, 0.65, back - rear, x, -0.46, (back + rear)/2);
+      part(lining, 0.055, roof + 0.22, 0.22, x, (roof - 0.22)/2, back - 0.11);
+      part(lining, 0.065, 0.09, depth, x, roof - 0.05, mid);
+      part(base, 0.06, 0.08, depth, x, light ? -0.32 : -0.15, mid);
+    }
+  } else {
+    part(base, 1.12, 0.07, 0.76, 0, -1.09, -0.68);
+    for (const sign of [-1,1]) part(lining, 0.06, 0.56, 1.1, sign * half, -0.8, 0.3);
+  }
+  for (const x of (jet || light ? [0, 2 * cx] : [0])) {
+    part(base, 0.36, 0.29, 0.36, x, -0.92, 0.06);
+    part(seat, 0.44, 0.12, 0.52, x, -0.72, 0.05);
+    part(seat, 0.44, 0.66, 0.11, x, -0.37, 0.31, 0.12);
+    part(seat, 0.28, 0.19, 0.095, x, 0.035, 0.36, 0.12);
+    for (const sign of [-1,1]) part(base, 0.12, 0.18, 0.045, x + sign * 0.11, -0.91, -0.7, -0.35);
+  }
+  for (const [color, parts] of groups) g.add(new THREE.Mesh(mergeGeometries(parts), M(color)));
+}
+
 function makeCockpitClosed(C, S) {
   const g = new THREE.Group(), kind = C.kind, cx = C.cx || 0, D = C.D;
+  addCabinShell(g, kind, cx);
   const L = (hex) => M(hex);
   const interior = L(0x34373d), dark = L(0x17181b), trim = L(0x55585e), beige = L(0xbfb6a3);
   const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0) => addMesh(g, geo, mat, x, y, z, rx, ry, rz);
@@ -6276,7 +6352,7 @@ function makeCockpitClosed(C, S) {
     add(new THREE.PlaneGeometry(pw, ph), new THREE.MeshLambertMaterial({ map: pc.t, emissive: 0x222222, emissiveMap: pc.t }), cx, -0.43, pz, -0.12);
     // six-pack dynamique devant le pilote (x = 0)
     const sp = ckCanvas(512, 340);
-    add(new THREE.PlaneGeometry(0.34, 0.225), screenMat(sp), 0.0, -0.39, pz + 0.006, -0.12);
+    add(new THREE.PlaneGeometry(0.34, 0.225), screenMat(sp), 0.0, -0.39, pz + 0.012, -0.12);
     dyn.push([sp, s => drawSixPack(sp, s)]);
     box(pw + 0.04, ph + 0.04, 0.12, interior, cx, -0.43, pz - 0.065, -0.12);
     // casquette rembourrée, compas
@@ -6322,7 +6398,7 @@ function makeCockpitClosed(C, S) {
     const pfd = ckCanvas(320, 320), nd = ckCanvas(320, 320), eic = ckCanvas(320, 320);
     const scr = (cv, x) => {
       box(0.235, 0.235, 0.02, dark, x, py + 0.02, pz + 0.005, tilt);
-      add(new THREE.PlaneGeometry(0.2, 0.2), screenMat(cv), x, py + 0.02, pz + 0.017, tilt);
+      add(new THREE.PlaneGeometry(0.2, 0.2), screenMat(cv), x, py + 0.02, pz + 0.021, tilt);
     };
     scr(pfd, -0.13); scr(nd, 0.13); scr(eic, cx); scr(nd, cx * 2 - 0.13); scr(pfd, cx * 2 + 0.13);
     dyn.push([pfd, s => drawPFD(pfd, s)], [nd, s => drawND(nd, s)], [eic, s => drawEICAS(eic, s, nEng)]);
@@ -6337,7 +6413,7 @@ function makeCockpitClosed(C, S) {
       for (let i = 0; i < 8; i++) { gg.fillStyle = i % 3 ? '#4a4d52' : '#3ad16b'; gg.fillRect(40 + i * 12, 28, 8, 20); gg.fillRect(900 + i * 12, 28, 8, 20); }
     }
     fcu.t.needsUpdate = true;
-    add(new THREE.PlaneGeometry(1.2, 0.06), new THREE.MeshBasicMaterial({ map: fcu.t, toneMapped: false, color: 0xcccccc }), cx, -0.118, pz + 0.241);
+    add(new THREE.PlaneGeometry(1.2, 0.06), new THREE.MeshBasicMaterial({ map: fcu.t, toneMapped: false, color: 0xcccccc }), cx, -0.118, pz + 0.245);
     box(1.22, 0.07, 0.04, interior, cx, -0.118, pz + 0.22);
     // pylône central : manettes des gaz, volets, CDU
     box(0.5, 0.28, 0.95, interior, cx, -0.78, pz + 0.55);
@@ -6394,7 +6470,7 @@ function makeCockpitClosed(C, S) {
     /* ---------- Hélicoptère : verrière à arceaux, console, cyclique, collectif ---------- */
     const fr = L(0x2a2c30);
     const con = ckCanvas(512, 340);
-    add(new THREE.PlaneGeometry(0.5, 0.33), screenMat(con), 0, -0.43, -0.8, -0.5);
+    add(new THREE.PlaneGeometry(0.5, 0.33), screenMat(con), 0, -0.43, -0.789, -0.5);
     box(0.56, 0.38, 0.12, interior, 0, -0.45, -0.86, -0.5);
     box(0.6, 0.03, 0.12, dark, 0, -0.25, -0.95, 0.15);                                          // visière
     dyn.push([con, s => drawSixPack(con, s)]);
@@ -6443,8 +6519,15 @@ function makeCockpitClosed(C, S) {
     for (const yk of yokes) { yk.userData.wh.rotation.z = -rollIn * 0.9; yk.position.z = yk.userData.z0 + pitchIn * 0.08; }
     if (stick) { stick.rotation.x = -pitchIn * 0.35; stick.rotation.z = -rollIn * 0.35; }
     if (collective) collective.rotation.x = clamp(vy * 0.04, -0.25, 0.25);
-    if (rotor) rotor.rotation.y += 0.55;
-    if (prop) prop.rotation.z += 0.9;
+    // A continuous translucent disc avoids strobing between headset frames.
+    if (rotor) {
+      rotor.children[0].visible = rotor.children[1].visible = !renderer.xr.isPresenting;
+      rotor.rotation.y = now * 32;
+    }
+    if (prop) {
+      prop.children[0].visible = !renderer.xr.isPresenting;
+      prop.rotation.z = now * 40;
+    }
   };
   update(0, 0, 0, 0);
   g.userData.tick = update;
@@ -6566,27 +6649,25 @@ function flashMsg(t, ms = 1200) {
 function toggleCockpit() { if (eject) return; cockpit = !cockpit; flashMsg(cockpit ? '🎥 Vue cockpit' : '🎥 Vue extérieure'); }
 function syncCockpit() {
   const want = cockpit && !eject && !crashed && started;
-  if (want === cockpitOn || !cockpitGroup) return;
+  if (!cockpitGroup || (want === cockpitOn && cockpitGroup.userData.xr === renderer.xr.isPresenting)) return;
+  cockpitGroup.userData.xr = renderer.xr.isPresenting;
   cockpitOn = want;
   cockpitGroup.visible = want;
   modelGroup.visible = !(want && ac.cockpit.hide);
-  modelGroup.traverse(o => { if (o.userData.pilot) o.visible = !want; });
-  camera.near = want ? 0.3 : 2; camera.fov = want ? 75 : 65; camera.updateProjectionMatrix();
+  modelGroup.traverse(o => {
+    if (o.userData.pilot) o.visible = !want;
+    if (o.userData.propBlade) o.visible = !(want && renderer.xr.isPresenting);
+  });
+  camera.near = want ? 0.1 : 2; camera.fov = want ? 75 : 65; camera.updateProjectionMatrix();
 }
 let rotors = [], tails = [], vy = 0;
 let ac = AIRCRAFT.cessna, acKey = 'cessna';
 const chooseEl = document.getElementById('choose');
-for (const b of document.querySelectorAll('#decorSel button')) {          // choix du décor (recharge la page)
-  b.classList.toggle('sel', b.dataset.decor === (AFR ? 'afrique' : 'provence'));
-  b.addEventListener('click', e => { e.stopPropagation(); if (b.dataset.decor !== (AFR ? 'afrique' : 'provence')) switchDecor(b.dataset.decor); });
-}
-document.getElementById('decorName').textContent = AFR ? 'Savane africaine : canyons, chutes, lacs et grands troupeaux' : 'Provence & Camargue';
-for (const [key, s] of Object.entries(AIRCRAFT)) {
-  const b = document.createElement('button');
-  b.className = 'ac'; b.dataset.ac = key; b.innerHTML = `${s.name}<small>${s.tag}</small>`;
-  b.addEventListener('click', e => { e.stopPropagation(); if (!eject) setAircraft(key); });
-  chooseEl.appendChild(b);
-}
+const decorSelect = document.getElementById('decorSel');
+decorSelect.value = AFR ? 'afrique' : 'provence';
+decorSelect.onchange = () => switchDecor(decorSelect.value);
+for (const [key, spec] of Object.entries(AIRCRAFT)) chooseEl.add(new Option(spec.name, key));
+chooseEl.onchange = () => setAircraft(chooseEl.value);
 function setAircraft(key) {
   if (!AIRCRAFT[key]) key = 'cessna';
   const spec = AIRCRAFT[key];
@@ -6605,7 +6686,8 @@ function setAircraft(key) {
   if (onGround) { speed = 0; plane.position.y = Math.max(heightAt(plane.position.x, plane.position.z), 0) + GEAR + 0.05; }
   else speed = spec.heli ? 0 : clamp(speed, AIR_MIN + 15, MAX_SPEED);
   camera.position.copy(plane.position).add(new THREE.Vector3(spec.cam[0], spec.cam[1], spec.cam[2]).applyQuaternion(plane.quaternion));
-  for (const b of chooseEl.children) b.classList.toggle('sel', b.dataset.ac === key);
+  chooseEl.value = key;
+  if (!started && !loading) showReady();
   if (started && !crashed) {
     msg.textContent = spec.name; msg.style.fontSize = '30px'; msg.style.opacity = 1;
     setTimeout(() => { if (!crashed) msg.style.opacity = 0; msg.style.fontSize = ''; }, 1400);
@@ -7183,7 +7265,7 @@ function setDemo(on, note) {
 function startDemo() {
   if (loading) return;
   if (!started) {
-    started = true; startEl.style.display = 'none';
+    beginFlight();
     if (touchMode && document.documentElement.requestFullscreen && !document.fullscreenElement)
       document.documentElement.requestFullscreen().catch(() => {});
   }
@@ -7834,7 +7916,7 @@ const vr = createVR(renderer, scene, {
   enter() {
     previousCockpit = cockpit;
     setDemo(false);
-    started = true; startEl.style.display = 'none';
+    beginFlight();
     cockpit = true;
   },
   leave() {
@@ -7843,7 +7925,7 @@ const vr = createVR(renderer, scene, {
     renderer.setSize(innerWidth, innerHeight);
   },
   view: toggleCockpit,
-  next() { if (!crashed) nextAircraft(); },
+  next() { if (!crashed) { nextAircraft(); updateCamera(0); } },
   reset() {
     if (eject) validateEject();
     else if (!crashed && !placeOnRunway(homeAf)) respawn();
@@ -7851,8 +7933,13 @@ const vr = createVR(renderer, scene, {
 });
 function drawVR(dt) {
   const alert = crashed ? msg.textContent : tcasEl.style.display === 'flex' ? tcTitle.textContent : '';
-  vr.follow(camera, cockpitOn && !eject, dt, speed, plane.position.y, ac.name, alert);
+  vr.follow(camera, cockpitOn && !eject, dt, speed, plane.position.y, ac.name, alert, ac.cockpit.kind);
   renderer.render(scene, vr.camera);
+}
+function showReady() {
+  document.getElementById('playFlat').disabled = document.getElementById('demoBtn').disabled = false;
+  startMsg.textContent = ac.heli ? 'Pour décoller, tirez doucement le stick droit vers vous.'
+    : 'Décollage · Poussez le stick gauche, puis tirez le droit à ' + Math.ceil(ac.vRot * 3.6) + ' km/h.';
 }
 function animate(time, frame) {
   const delta = clock.getDelta();
@@ -7864,7 +7951,7 @@ function animate(time, frame) {
   if (loading) {
     const miss = updateChunks(plane.position.x, plane.position.z, 3);
     startMsg.textContent = 'Génération du terrain… ' + Math.round((1 - miss / totalChunks) * 100) + ' %';
-    if (miss === 0) { loading = false; vr.refresh(); startMsg.textContent = 'Cliquez pour décoller'; if (qs.get('demo')) startDemo(); }   // ?demo=1 : lancement direct en mode démo
+    if (miss === 0) { loading = false; vr.refresh(); showReady(); if (qs.get('demo')) startDemo(); }   // ?demo=1 : lancement direct en mode démo
   } else {
     updateChunks(plane.position.x, plane.position.z);
   }

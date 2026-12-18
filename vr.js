@@ -8,7 +8,7 @@ export function createVR(renderer, scene, actions) {
 
   // The simulator moves the rig. Only Three.js writes the headset camera.
   const rig = new THREE.Group(), origin = new THREE.Group();
-  const camera = new THREE.PerspectiveCamera(70, 1, 0.06, 4800);
+  const camera = new THREE.PerspectiveCamera(70, 1, 0.10, 4800);
   scene.add(rig);
   rig.add(origin);
   origin.add(camera);
@@ -25,6 +25,26 @@ export function createVR(renderer, scene, actions) {
     new THREE.MeshBasicMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
   hud.renderOrder = 10000;
   rig.add(hud);
+  // Keep the tracked pose intact. Fade at the cabin boundary instead of
+  // pushing the camera back when the pilot leans through a solid surface.
+  const head = new THREE.Vector3();
+  const shade = new THREE.Mesh(new THREE.SphereGeometry(0.45, 12, 8),
+    new THREE.MeshBasicMaterial({ color: 0x050b12, side: THREE.BackSide, transparent: true,
+      depthTest: false, depthWrite: false, fog: false, toneMapped: false }));
+  shade.renderOrder = 10001;
+  shade.visible = false;
+  rig.add(shade);
+  function cabinFade(kind) {
+    const light = kind === 'light', jet = kind === 'airliner', heli = kind === 'heli';
+    const left = light ? 0.25 : jet || heli ? 0.69 : 0.36;
+    const right = light ? 0.79 : jet || heli ? 0.69 : 0.36;
+    const ceiling = light ? 0.33 : jet ? 0.36 : heli ? 0.48 : 1;
+    const clearance = Math.min(head.x + left, right - head.x, ceiling - head.y,
+      head.y + (jet ? 0.54 : 0.49), head.z + (jet ? 0.55 : 0.57), 0.30 - head.z);
+    shade.position.copy(head);
+    shade.material.opacity = 1 - THREE.MathUtils.smoothstep(clearance, 0.065, 0.16);
+    shade.visible = shade.material.opacity > 0;
+  }
 
   const button = document.getElementById('enterVR');
   const status = document.getElementById('vrStatus');
@@ -104,6 +124,7 @@ export function createVR(renderer, scene, actions) {
       origin.position.copy(t.position).negate().applyQuaternion(origin.quaternion);
       center = false; grips.clear();
     }
+    head.copy(pose.transform.position).applyQuaternion(origin.quaternion).add(origin.position);
     const pads = {};
     for (const source of frame.session.inputSources) if (source.gamepad) pads[source.handedness] = source;
     const pressed = (side, i) => !!pads[side]?.gamepad.buttons[i]?.pressed;
@@ -146,13 +167,24 @@ export function createVR(renderer, scene, actions) {
     }
   }
 
-  function follow(base, inside, dt, speed, altitude, name, alert) {
+  function follow(base, inside, dt, speed, altitude, name, alert, kind) {
     if (inside || previousView !== inside || rig.position.distanceToSquared(base.position) > 2500) {
       rig.position.copy(base.position);
     } else rig.position.lerp(base.position, 1 - Math.exp(-12 * dt));
+    const compact = inside && !menu;
+    if (previousView !== inside) {
+      camera.near = inside ? 0.10 : 0.65;
+      camera.updateProjectionMatrix();
+      redraw = 0;
+    }
     previousView = inside;
     rig.quaternion.copy(base.quaternion);
-    hud.position.set(0, menu ? 0 : -0.24, -0.93);
+    if (compact) cabinFade(kind);
+    else shade.visible = false;
+    hud.material.depthTest = compact;
+    hud.scale.setScalar(compact ? 0.61 : 1);
+    if (compact) hud.position.set(0, -0.092, -0.64);
+    else hud.position.set(0, menu ? 0 : -0.24, -0.93);
     frames++; seconds += dt;
     if (seconds >= 1) { fps = Math.round(frames / seconds); seconds = frames = 0; }
     redraw -= dt;
@@ -160,20 +192,25 @@ export function createVR(renderer, scene, actions) {
     redraw = 0.1;
     ctx.clearRect(0, 0, 768, 256);
     ctx.fillStyle = 'rgba(5,20,33,.88)';
-    ctx.fillRect(0, menu ? 0 : 90, 768, menu ? 256 : 166);
+    if (compact) ctx.fillRect(0, 0, 768, alert ? 104 : 54);
+    else ctx.fillRect(0, menu ? 0 : 90, 768, menu ? 256 : 166);
     ctx.textAlign = 'center';
     function line(text, y, color = '#fff') {
       ctx.fillStyle = color; ctx.font = 'bold 33px sans-serif'; ctx.fillText(text, 384, y, 738);
     }
     if (menu) {
-      line('PAUSE   •   Y Reprendre   •   B Tangage ' + (invert ? 'inversé' : 'normal'), 47, '#66efda');
-      line('A Horizon extérieur ' + (level ? 'stable' : 'incliné') + '   •   X Sensibilité ' + Math.round(100*sensitivity) + '%', 107);
-      line('Clic droit : appareil suivant • ' + name, 167);
-      line('Clic gauche : quitter la VR', 227);
+      line('Y Reprendre   ·   B Tangage ' + (invert ? 'inversé' : 'normal'), 47, '#66efda');
+      line('A Horizon ' + (level ? 'stable' : 'incliné') + '   ·   X Sensibilité ' + Math.round(100*sensitivity) + '%', 107);
+      line('Appui stick droit · Changer (' + name + ')', 167);
+      line('Appui stick gauche · Quitter la VR', 227);
     } else {
-      line(Math.round(speed * 3.6) + ' km/h     ALT ' + Math.round(altitude) + ' m     ' + fps + ' FPS', 132, '#66efda');
-      line(alert || ('Gaz / frein ' + Math.round(input.power*100) + '%   •   Manche ' + Math.round(input.pitch*100) + '%'), 184);
-      line('A Vue   B Recentrer   X Piste   Y Menu', 235);
+      line(Math.round(speed * 3.6) + ' km/h     ALT ' + Math.round(altitude) + ' m     ' + fps + ' FPS', compact ? 39 : 132, '#66efda');
+      if (compact) {
+        if (alert) line(alert, 88);
+      } else {
+        line(alert || ('Gaz / frein ' + Math.round(input.power*100) + '%   ·   Manche ' + Math.round(input.pitch*100) + '%'), 184);
+        line('A Vue   B Recentrer   X Piste   Y Menu', 235);
+      }
     }
     map.needsUpdate = true;
   }
